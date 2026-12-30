@@ -19,6 +19,12 @@ KERNEL_VERSION=$(find "$KERNEL_NAME"-*.rpm | grep -P "$KERNEL_NAME-(\d+\.\d+\.\d
 popd
 
 #### PREPARE
+# Fedora's mirror list and repository metadata can briefly disagree.
+if ! dnf makecache; then
+    sleep 60
+    dnf makecache
+fi
+
 dnf -y install dnf5-plugins
 
 # F45 stores vendor repos under /usr/share/dnf5/repos.d. Discover IDs through
@@ -130,6 +136,8 @@ fi
 dnf -y remove nano-default-editor ublue-os-signing nfs-utils-coreos
 
 # install packages
+# Keep python3-six until setroubleshoot-plugins declares the dependency or
+# stops importing six in catchall_boolean.py (uCore #506).
 dnf -y install \
     bootc \
     clevis \
@@ -149,11 +157,23 @@ dnf -y install \
     podman \
     podman-compose \
     pv \
+    python3-six \
     qemu-guest-agent \
     tmux \
     vim \
     vim-default-editor \
     wireguard-tools
+
+# Podman 6.2.0 breaks rootless CDI with custom user namespaces.
+# Remove once FCOS stable ships a fixed version.
+# https://github.com/podman-container-tools/podman/issues/30233
+if [[ "$(rpm -q --qf '%{VERSION}' podman)" == "6.2.0" ]]; then
+    dnf -y upgrade podman
+    if [[ "$(rpm -q --qf '%{VERSION}' podman)" == "6.2.0" ]]; then
+        echo "Podman 6.2.0 is still installed after upgrade; see podman#30233" >&2
+        exit 1
+    fi
+fi
 
 # install tuned without weak deps (skip kernel-tools and python3-perf)
 dnf -y install --setopt=install_weak_deps=False \

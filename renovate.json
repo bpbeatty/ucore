@@ -21,6 +21,24 @@
       ],
       "datasourceTemplate": "git-refs",
       "packageNameTemplate": "https://github.com/{{{depName}}}"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^ucore/Justfile$/"],
+      "matchStrings": [
+        "CHUNKAH_IMAGE := \"(?<depName>quay\\.io/coreos/chunkah):(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[0-9a-f]{64})\""
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Podman registry auto-updates require an unpinned Cockpit image tag",
+      "matchManagers": ["quadlet"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["quay.io/cockpit/ws"],
+      "pinDigests": false
     }
   ],
   "postUpgradeTasks": {
